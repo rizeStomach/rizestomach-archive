@@ -1,6 +1,29 @@
-# rizeStomach — Personal Digital Archive
+# RizeStomach — Personal Digital Archive
 
-A bilingual (English / Chinese) blue-toned portfolio archive with a private admin area. Public visitors can browse published works; only authenticated Supabase users can create, edit, publish and delete entries.
+A bilingual (English / Chinese) blue-led professional portfolio and archive with a private admin area. Public visitors can browse published works; only authenticated Supabase users can create, edit, publish and delete entries.
+
+## Edit public profile and starter works
+
+Open `content.json` to update:
+- bilingual hero and about copy
+- profile details and availability
+- starter works, categories and publication status
+
+Items marked `[PLACEHOLDER]` must be replaced before job applications. Social links are intentionally hidden until a real `https://` URL is provided.
+
+The homepage sculpture image is a public-domain open-access image of Giovanni della Robbia's "Pietà" from The Metropolitan Museum of Art. A copy is stored locally at `assets/art/pieta-robbia.jpg`; no personal or third-party artwork is used as the homepage hero.
+
+## Archive integration
+
+The public archive is loaded from `content.json` and does not require Supabase. Original files are stored under `assets/archive/`; generated 900px-class JPEG previews are stored under `assets/archive-thumbnails/`.
+
+To rebuild the archive after receiving a new `RizeStomach` folder:
+
+```bash
+python tools/build_archive.py "C:/path/to/RizeStomach" --project "C:/path/to/rizestomach-archive-main"
+```
+
+The builder preserves original files, extracts DOCX text summaries, generates image/PDF thumbnails, and writes `content.json` plus `archive-manifest.json`.
 
 ## Stack
 - Static frontend: HTML, CSS and JavaScript
@@ -25,10 +48,10 @@ python -m http.server 8000
 Then open `http://localhost:8000`. Test the public archive and `http://localhost:8000/admin.html`.
 
 ## 3. Publish with GitHub Pages
-1. Use your existing repository: `rizeStomach/rizestomach-archive`.
-2. Upload the contents of this project folder to the root of your existing `rizestomach-archive` repository. Keep `index.html`, `admin.html`, `app.js`, `admin.js`, `styles.css`, `config.js`, `config.example.js` and `schema.sql` at the repository root.
+1. Use your existing GitHub repository.
+2. Upload the contents of this project folder to the root of your existing GitHub repository. Keep `index.html`, `admin.html`, `app.js`, `admin.js`, `styles.css`, `content.json`, `config.js`, `config.example.js` and `schema.sql` at the repository root.
 3. In **Settings → Pages**, choose **Deploy from a branch**, branch `main`, folder `/ (root)`.
-4. Your site will be available at `https://rizestomach.github.io/rizestomach-archive/` after GitHub Pages finishes publishing.
+4. Your site will be available at `https://<username>.github.io/<repository>/` after GitHub Pages finishes publishing.
 5. Open `/admin.html` to sign in and manage works.
 
 ## Content model

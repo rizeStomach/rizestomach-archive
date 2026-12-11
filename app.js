@@ -1,11 +1,273 @@
-const copy={zh:{navHome:'首页',navWriting:'文字',navDesign:'设计',navCollection:'收藏',navAbout:'关于',heroEyebrow:'个人数字档案 · 2026',heroIntro:'一个关于创作、观察与收藏的个人空间。记录正在发生的事，也保存那些不想遗忘的片刻。',explore:'探索档案',heroCaption:'IDEAS · WORKS · THINGS TO KEEP',stripLabel:'这里有什么',stripText:'文字、设计、灵感碎片，以及一些私人收藏。它们不必属于同一个主题，只需要值得被留下。',writingTitle:'文字',writingSub:'思考、随笔、研究与未完成的句子。',designTitle:'设计',designSub:'视觉实验、图形、影像与正在形成的项目。',collectionTitle:'一些收藏',collectionSub:'书、音乐、影像、链接，以及偶然遇见的好东西。',openCollection:'进入收藏夹',viewAll:'查看全部 ↗',archiveTitle:'全部档案',archiveSub:'所有公开作品与收藏的索引。',allCategories:'全部分类',loading:'正在载入档案…',search:'搜索内容…',empty:'暂时没有内容。你可以在管理后台添加第一件作品。',aboutTitle:'保持好奇，\n持续收集。',aboutText:'这里是 rizeStomach 的个人档案。一个持续更新的地方，用来整理作品、想法与那些值得保存的事物。'},en:{navHome:'Home',navWriting:'Writing',navDesign:'Design',navCollection:'Collection',navAbout:'About',heroEyebrow:'PERSONAL ARCHIVE · 2026',heroIntro:'A personal space for making, observing and collecting. Recording what is happening, and keeping the moments worth remembering.',explore:'Explore archive',heroCaption:'IDEAS · WORKS · THINGS TO KEEP',stripLabel:'INSIDE THIS SPACE',stripText:'Writing, design, fragments of inspiration and personal collections. They do not need to share a theme; they only need to be worth keeping.',writingTitle:'Writing',writingSub:'Thoughts, essays, research and unfinished sentences.',designTitle:'Design',designSub:'Visual experiments, graphics, images and works in progress.',collectionTitle:'Collected things',collectionSub:'Books, music, images, links and small discoveries.',openCollection:'Open collection',viewAll:'View all ↗',archiveTitle:'Full archive',archiveSub:'An index of all public works and collections.',allCategories:'All categories',loading:'Loading archive…',search:'Search archive…',empty:'Nothing here yet. Add your first item in the admin panel.',aboutTitle:'Stay curious,\nkeep collecting.',aboutText:'The personal archive of rizeStomach — a growing place to organise works, ideas and things worth keeping.'}};
-let lang=localStorage.getItem('rize-lang')||'zh',works=[];const $=s=>document.querySelector(s);
-function tr(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.dataset.i18n;if(copy[lang][k])el.textContent=copy[lang][k]});$('#languageToggle').textContent=lang==='zh'?'EN':'中文';$('#searchInput').placeholder=copy[lang].search}
-function client(){if(!window.RIZE_CONFIG||!window.RIZE_CONFIG.SUPABASE_URL||window.RIZE_CONFIG.SUPABASE_URL.includes('YOUR-PROJECT'))return null;return window.supabase.createClient(window.RIZE_CONFIG.SUPABASE_URL,window.RIZE_CONFIG.SUPABASE_ANON_KEY)}
-function title(w){return lang==='zh'?(w.title_zh||w.title_en):(w.title_en||w.title_zh)}function desc(w){return lang==='zh'?(w.description_zh||w.description_en):(w.description_en||w.description_zh)}
-function esc(s=''){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function card(w){return `<article class="work-card" data-id="${esc(w.id)}">${w.cover_url?`<img class="work-image" src="${esc(w.cover_url)}" alt="">`:`<div class="work-placeholder">${esc((w.category||'ARCHIVE').toUpperCase())}</div>`}<div class="work-info"><div><h3>${esc(title(w)||'Untitled')}</h3><p>${esc((w.category||'ARCHIVE').toUpperCase())}</p></div><span class="work-year">${esc(w.year||'—')}</span></div></article>`}
-function render(){const q=$('#searchInput').value.toLowerCase(),cat=$('#categoryFilter').value;const filtered=works.filter(w=>(cat==='all'||w.category===cat)&&[w.title_en,w.title_zh,w.description_en,w.description_zh,w.category].join(' ').toLowerCase().includes(q));$('#worksGrid').innerHTML=filtered.length?filtered.map(card).join(''):`<div class="empty-state">${copy[lang].empty}</div>`;document.querySelectorAll('.work-card').forEach(el=>el.addEventListener('click',()=>detail(works.find(w=>String(w.id)===el.dataset.id))))}
-function detail(w){if(!w)return;$('#detailContent').innerHTML=`${w.cover_url?`<img class="detail-image" src="${esc(w.cover_url)}" alt="">`:''}<div class="detail-copy"><div class="eyebrow">${esc(w.category||'ARCHIVE')} / ${esc(w.year||'')}</div><h2>${esc(title(w)||'Untitled')}</h2><p>${esc(desc(w)||'')}</p>${w.external_url?`<a class="text-link" href="${esc(w.external_url)}" target="_blank" rel="noopener">OPEN PROJECT ↗</a>`:''}</div>`;$('#detailModal').classList.add('open');$('#detailModal').setAttribute('aria-hidden','false')}
-async function load(){const sb=client();if(!sb){works=[];$('#worksGrid').innerHTML=`<div class="empty-state">${copy[lang].empty}</div>`;return}const {data,error}=await sb.from('works').select('*').eq('published',true).order('sort_order').order('created_at',{ascending:false});if(error){$('#worksGrid').innerHTML=`<div class="empty-state">Could not load archive: ${esc(error.message)}</div>`;return}works=data||[];const cats=[...new Set(works.map(w=>w.category).filter(Boolean))];$('#categoryFilter').innerHTML=`<option value="all">${copy[lang].allCategories}</option>`+cats.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join('');render();}
-$('#languageToggle').addEventListener('click',()=>{lang=lang==='en'?'zh':'en';localStorage.setItem('rize-lang',lang);tr();render()});$('#searchInput').addEventListener('input',render);$('#categoryFilter').addEventListener('change',render);document.querySelectorAll('[data-close]').forEach(el=>el.addEventListener('click',()=>{$('#detailModal').classList.remove('open');$('#detailModal').setAttribute('aria-hidden','true')}));tr();load();
+const copy = {
+  zh: {
+    navHome:'首页', navArchive:'档案', navWorks:'作品',
+    heroEyebrow:'个人档案 · 2026', heroTitle:'RizeStomach',
+    explore:'浏览作品', heroCaption:'DESIGN · MUSIC · ME! · WRITING',
+    stripLabel:'档案简介', stripText:'Design、ME!、Music 与 Writing，共同构成一份持续更新的个人档案。',
+    worksTitle:'作品', worksSub:'来自文字、设计与收藏实践的代表性记录。',
+    archiveTitle:'全部档案', archiveSub:'按内容、分类与年份浏览。',
+    allCategories:'全部分类', writingCategory:'Writing', designCategory:'Design', meCategory:'ME!', musicCategory:'Music',
+    loading:'正在载入档案…', search:'搜索档案…', empty:'暂时没有已发布的作品。',
+    open:'查看项目', close:'关闭'
+  },
+  en: {
+    navHome:'Home', navArchive:'Archive', navWorks:'Works',
+    heroEyebrow:'PERSONAL ARCHIVE · 2026', heroTitle:'RizeStomach',
+    explore:'Explore works', heroCaption:'DESIGN · MUSIC · ME! · WRITING',
+    stripLabel:'ABOUT THIS ARCHIVE', stripText:'Design, ME!, Music and Writing, brought together as a growing personal archive.',
+    worksTitle:'Works', worksSub:'Selected records across writing, design and collected practice.',
+    archiveTitle:'Full archive', archiveSub:'Browse by title, category and year.',
+    allCategories:'All categories', writingCategory:'Writing', designCategory:'Design', meCategory:'ME!', musicCategory:'Music',
+    loading:'Loading archive…', search:'Search archive…', empty:'No published works yet.',
+    open:'View project', close:'Close'
+  }
+};
+
+let lang = localStorage.getItem('rize-lang') || 'zh';
+let works = [];
+let localContent = null;
+let activeCategory = 'all';
+const $ = selector => document.querySelector(selector);
+
+function esc(value = '') {
+  return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+}
+
+function title(work) {
+  return lang === 'zh' ? (work.title_zh || work.title_en) : (work.title_en || work.title_zh);
+}
+
+function description(work) {
+  return lang === 'zh' ? (work.description_zh || work.description_en) : (work.description_en || work.description_zh);
+}
+
+function tr() {
+  document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => {
+    const key = el.dataset.i18n;
+    if (copy[lang][key]) el.innerHTML = copy[lang][key];
+  });
+  $('#languageToggle').textContent = lang === 'zh' ? 'EN' : '中文';
+  $('#searchInput').placeholder = copy[lang].search;
+  $('#heroTagline').textContent = 'personal archive';
+  render();
+}
+
+function workCard(work) {
+  const media = work.category === 'Writing'
+    ? ''
+    : work.cover_url
+      ? `<img class="work-image" src="${esc(work.cover_url)}" alt="" loading="lazy">`
+      : `<div class="work-placeholder" data-category="${esc(work.category || '')}">${esc((work.category || 'ARCHIVE').toUpperCase())}</div>`;
+  return `<article class="work-card${work.category === 'Writing' ? ' text-only-card' : ''}" tabindex="0" role="button" data-id="${esc(work.id)}">${media}
+    <div class="work-info"><div><h3>${esc(title(work) || 'Untitled')}</h3><p>${esc((work.category || 'ARCHIVE').toUpperCase())}</p></div><span class="work-year">${esc(work.year || '—')}</span></div>
+  </article>`;
+}
+
+function folderCard(category, subcategory, items) {
+  const representative = items.find(item => item.cover_url) || items[0];
+  const media = representative && representative.cover_url
+    ? `<img class="work-image" src="${esc(representative.cover_url)}" alt="" loading="lazy">`
+    : `<div class="work-placeholder" data-category="${esc(category)}">${esc(category.toUpperCase())}</div>`;
+  return `<article class="folder-card" tabindex="0" role="button" data-category="${esc(category)}" data-folder="${esc(subcategory)}">
+    ${media}
+    <div class="work-info"><div><h3>${esc(subcategory)}</h3><p>${esc(category.toUpperCase())} · ${items.length}</p></div><span class="work-year">FOLDER ↗</span></div>
+  </article>`;
+}
+
+function bindCards() {
+  document.querySelectorAll('.work-card').forEach(card => {
+    const open = () => openDetail(works.find(work => String(work.id) === card.dataset.id));
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        open();
+      }
+    });
+  });
+  document.querySelectorAll('.folder-card').forEach(card => {
+    const open = () => openFolder(card.dataset.category, card.dataset.folder);
+    card.addEventListener('click', open);
+    card.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        open();
+      }
+    });
+  });
+}
+
+function filteredWorks(category = activeCategory) {
+  const query = ($('#searchInput')?.value || '').trim().toLowerCase();
+  return works.filter(work =>
+    (category === 'all' || work.category === category) &&
+    [work.title_en,work.title_zh,work.description_en,work.description_zh,work.category,work.subcategory,work.year]
+      .join(' ').toLowerCase().includes(query)
+  );
+}
+
+function render() {
+  const allFolderGroups = getFolderGroups(activeCategory);
+  const featured = allFolderGroups.slice(0, 9);
+  $('#featuredWorks').innerHTML = featured.length
+    ? featured.map(group => folderCard(group.category, group.subcategory, group.items)).join('')
+    : `<div class="empty-state">${copy[lang].empty}</div>`;
+  const query = ($('#searchInput')?.value || '').trim();
+  if (query) {
+    const filtered = filteredWorks();
+    $('#archiveGrid').innerHTML = filtered.length
+      ? filtered.map(workCard).join('')
+      : `<div class="empty-state">${copy[lang].empty}</div>`;
+  } else {
+    const groups = getFolderGroups(activeCategory);
+    const direct = works.filter(work =>
+      (activeCategory === 'all' || work.category === activeCategory) &&
+      !work.subcategory
+    );
+    const cards = [
+      ...groups.map(group => folderCard(group.category, group.subcategory, group.items)),
+      ...direct.map(workCard)
+    ];
+    $('#archiveGrid').innerHTML = cards.length
+      ? cards.join('')
+      : `<div class="empty-state">${copy[lang].empty}</div>`;
+  }
+  bindCards();
+  updateCategoryFilter();
+}
+
+function getFolderGroups(category = 'all') {
+  const result = [];
+  const categoryOrder = ['Design', 'Music', 'ME!', 'Writing'];
+  const categories = category === 'all'
+    ? categoryOrder.filter(name => works.some(work => work.category === name))
+    : [category];
+  for (const categoryName of categories) {
+    const subcategories = [...new Set(
+      works
+        .filter(work => work.category === categoryName && work.subcategory)
+        .map(work => work.subcategory)
+    )];
+    for (const subcategory of subcategories) {
+      result.push({
+        category: categoryName,
+        subcategory,
+        items: works.filter(work => work.category === categoryName && work.subcategory === subcategory)
+      });
+    }
+  }
+  return result;
+}
+
+function updateCategoryFilter() {
+  const select = $('#categoryFilter');
+  const current = select.value || 'all';
+  const categories = [...new Set(works.map(work => work.category).filter(Boolean))];
+  const categoryOrder = ['Design', 'Music', 'ME!', 'Writing'];
+  const orderedCategories = categoryOrder.filter(category => categories.includes(category));
+  const labels = {Writing: copy[lang].writingCategory, Design: copy[lang].designCategory, 'ME!': copy[lang].meCategory, Music: copy[lang].musicCategory};
+  select.innerHTML = `<option value="all">${copy[lang].allCategories}</option>` +
+    orderedCategories.map(category => `<option value="${esc(category)}">${esc(labels[category] || category)}</option>`).join('');
+  select.value = categories.includes(current) ? current : 'all';
+}
+
+function openDetail(work) {
+  if (!work) return;
+  $('#detailContent').innerHTML = `${work.cover_url ? `<img class="detail-image" src="${esc(work.cover_url)}" alt="">` : ''}
+    <div class="detail-copy">
+      <p class="eyebrow">${esc(work.category || 'ARCHIVE')} / ${esc(work.year || '')}</p>
+      <h2 id="detailTitle">${esc(title(work) || 'Untitled')}</h2>
+      <p>${esc(description(work) || '')}</p>
+      ${work.external_url ? `<a class="text-link" href="${esc(work.external_url)}" target="_blank" rel="noopener">${copy[lang].open} ↗</a>` : ''}
+      ${work.file_url ? `<a class="text-link" href="${esc(work.file_url)}" target="_blank" rel="noopener">${lang === 'zh' ? '打开原始文件' : 'Open original'} ↗</a>` : ''}
+    </div>`;
+  $('#detailModal').classList.add('open');
+  $('#detailModal').setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+  $('.modal-close').focus();
+}
+
+function openFolder(category, subcategory) {
+  const items = works.filter(work => work.category === category && work.subcategory === subcategory);
+  $('#detailContent').innerHTML = `
+    <div class="detail-copy folder-detail-heading">
+      <p class="eyebrow">${esc(category)} / ${items.length} ITEMS</p>
+      <h2 id="detailTitle">${esc(subcategory)}</h2>
+    </div>
+    <div class="folder-grid">${items.map(workCard).join('')}</div>`;
+  $('#detailModal').classList.add('open');
+  $('#detailModal').setAttribute('aria-hidden','false');
+  document.body.style.overflow = 'hidden';
+  $('.modal-close').focus();
+  bindCards();
+}
+
+function closeDetail() {
+  $('#detailModal').classList.remove('open');
+  $('#detailModal').setAttribute('aria-hidden','true');
+  document.body.style.overflow = '';
+}
+
+function loadLocalContent() {
+  try {
+    const request = new XMLHttpRequest();
+    request.open('GET', 'content.json?v=20261213b', false);
+    request.send(null);
+    if (request.status < 200 || request.status >= 300) throw new Error('Could not load content.json');
+    localContent = JSON.parse(request.responseText);
+    works = (localContent.works || []).filter(work => work.published !== false);
+  } catch (error) {
+    localContent = {profile:{tagline:{en:'',zh:''},social:[]},about:{heading:{en:'',zh:''},text:{en:'',zh:''},details:[]}};
+    works = [];
+  }
+}
+
+async function load() {
+  loadLocalContent();
+  works = (localContent.works || []).filter(work => work.published !== false);
+  tr();
+  $('#featuredWorks').innerHTML = works.length
+    ? works.map(workCard).join('')
+    : `<div class="empty-state">${copy[lang].empty}</div>`;
+  $('#archiveGrid').innerHTML = works.length
+    ? works.map(workCard).join('')
+    : `<div class="empty-state">${copy[lang].empty}</div>`;
+  bindCards();
+  updateCategoryFilter();
+
+}
+
+$('#languageToggle').addEventListener('click', () => {
+  lang = lang === 'en' ? 'zh' : 'en';
+  localStorage.setItem('rize-lang',lang);
+  tr();
+});
+$('#searchInput').addEventListener('input', render);
+$('#categoryFilter').addEventListener('change', event => { activeCategory = event.target.value; render(); });
+document.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', closeDetail));
+document.querySelectorAll('.category-pill').forEach(button => button.addEventListener('click', () => {
+  activeCategory = button.dataset.category;
+  document.querySelectorAll('.category-pill').forEach(pill => pill.classList.toggle('active', pill === button));
+  $('#categoryFilter').value = activeCategory === 'all' ? 'all' : activeCategory;
+  render();
+}));
+$('#menuButton').addEventListener('click', () => {
+  const open = $('#menuButton').classList.toggle('open');
+  $('#menuButton').setAttribute('aria-expanded', String(open));
+  $('#mainNav').classList.toggle('open', open);
+});
+document.querySelectorAll('.topnav a').forEach(link => link.addEventListener('click', () => {
+  $('#menuButton').classList.remove('open');
+  $('#menuButton').setAttribute('aria-expanded','false');
+  $('#mainNav').classList.remove('open');
+}));
+document.addEventListener('keydown', event => { if (event.key === 'Escape') closeDetail(); });
+$('#footerYear').textContent = new Date().getFullYear();
+tr();
+load();
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    if (localContent) tr();
+  }, 300);
+});
