@@ -1,0 +1,164 @@
+media:
+  - name: archive
+    label: Work files
+    input: assets/archive
+    output: assets/archive
+  - name: thumbnails
+    label: Cover thumbnails
+    input: assets/archive-thumbnails
+    output: assets/archive-thumbnails
+
+content:
+  - name: archive
+    label: Personal Archive
+    type: file
+    path: content.json
+    format: json
+    fields:
+      - name: profile
+        label: Profile
+        type: object
+        hidden: true
+        fields:
+          - name: name
+            label: Name
+            type: string
+          - name: tagline
+            label: Tagline
+            type: object
+            fields:
+              - name: en
+                label: English tagline
+                type: text
+              - name: zh
+                label: Chinese tagline
+                type: text
+          - name: location
+            label: Location
+            type: string
+          - name: availability
+            label: Availability
+            type: string
+          - name: email
+            label: Email
+            type: string
+          - name: social
+            label: Social links
+            type: object
+            list: true
+            fields:
+              - name: label
+                label: Label
+                type: string
+              - name: url
+                label: URL
+                type: string
+      - name: about
+        label: About
+        type: object
+        hidden: true
+        fields:
+          - name: heading
+            label: Heading
+            type: object
+            fields:
+              - name: en
+                label: English heading
+                type: text
+              - name: zh
+                label: Chinese heading
+                type: text
+          - name: text
+            label: Text
+            type: object
+            fields:
+              - name: en
+                label: English text
+                type: text
+              - name: zh
+                label: Chinese text
+                type: text
+          - name: details
+            label: Details
+            type: object
+            list: true
+            fields:
+              - name: label
+                label: Label
+                type: object
+                fields:
+                  - name: en
+                    label: English label
+                    type: string
+                  - name: zh
+                    label: Chinese label
+                    type: string
+              - name: value
+                label: Value
+                type: string
+      - name: works
+        label: Works
+        type: object
+        list: true
+        fields:
+          - name: id
+            label: ID
+            type: string
+            readonly: true
+          - name: title_en
+            label: English title
+            type: string
+          - name: title_zh
+            label: Chinese title
+            type: string
+          - name: category
+            label: Category
+            type: select
+            required: true
+            options:
+              values:
+                - Design
+                - ME!
+                - Music
+                - Writing
+          - name: subcategory
+            label: Subfolder / series
+            type: string
+          - name: year
+            label: Year
+            type: string
+          - name: description_en
+            label: English description
+            type: text
+          - name: description_zh
+            label: Chinese description
+            type: text
+          - name: cover_url
+            label: Cover thumbnail
+            type: image
+            options:
+              media: thumbnails
+          - name: file_url
+            label: Original work file
+            type: file
+            options:
+              media: archive
+          - name: mime_type
+            label: MIME type
+            type: string
+            readonly: true
+          - name: needs_review
+            label: Needs review
+            type: boolean
+            readonly: true
+          - name: sort_order
+            label: Sort order
+            type: number
+          - name: published
+            label: Published
+            type: boolean
+            required: true
+
+settings:
+  content:
+    merge: true
