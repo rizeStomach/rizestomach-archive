@@ -41,6 +41,25 @@ function description(work) {
   return lang === 'zh' ? (work.description_zh || work.description_en) : (work.description_en || work.description_zh);
 }
 
+function resolveAssetUrl(value) {
+  if (!value) return '';
+  const raw = String(value).trim();
+  if (/^https?:\/\//i.test(raw)) {
+    try {
+      const url = new URL(raw);
+      if (url.pathname.includes('/storage/v1/object/sign/')) {
+        url.pathname = url.pathname.replace('/storage/v1/object/sign/', '/storage/v1/object/public/');
+        url.search = '';
+      }
+      return url.href;
+    } catch (_) {
+      return raw;
+    }
+  }
+  if (raw.startsWith('/')) return raw;
+  return new URL(raw, document.baseURI).href;
+}
+
 function tr() {
   document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
   document.querySelectorAll('[data-i18n]').forEach(el => {
@@ -54,10 +73,11 @@ function tr() {
 }
 
 function workCard(work) {
+  const coverUrl = resolveAssetUrl(work.cover_url);
   const media = work.category === 'Writing'
     ? ''
-    : work.cover_url
-      ? `<img class="work-image" src="${esc(work.cover_url)}" alt="" loading="lazy">`
+    : coverUrl
+      ? `<img class="work-image" src="${esc(coverUrl)}" alt="" loading="lazy" decoding="async">`
       : `<div class="work-placeholder" data-category="${esc(work.category || '')}">${esc((work.category || 'ARCHIVE').toUpperCase())}</div>`;
   return `<article class="work-card${work.category === 'Writing' ? ' text-only-card' : ''}" tabindex="0" role="button" data-id="${esc(work.id)}">${media}
     <div class="work-info"><div><h3>${esc(title(work) || 'Untitled')}</h3><p>${esc((work.category || 'ARCHIVE').toUpperCase())}</p></div><span class="work-year">${esc(work.year || '—')}</span></div>
@@ -66,8 +86,9 @@ function workCard(work) {
 
 function folderCard(category, subcategory, items) {
   const representative = items.find(item => item.cover_url) || items[0];
-  const media = representative && representative.cover_url
-    ? `<img class="work-image" src="${esc(representative.cover_url)}" alt="" loading="lazy">`
+  const representativeCoverUrl = resolveAssetUrl(representative && representative.cover_url);
+  const media = representativeCoverUrl
+    ? `<img class="work-image" src="${esc(representativeCoverUrl)}" alt="" loading="lazy" decoding="async">`
     : `<div class="work-placeholder" data-category="${esc(category)}">${esc(category.toUpperCase())}</div>`;
   return `<article class="folder-card" tabindex="0" role="button" data-category="${esc(category)}" data-folder="${esc(subcategory)}">
     ${media}
@@ -85,6 +106,14 @@ function bindCards() {
         open();
       }
     });
+  });
+  document.querySelectorAll('.work-image, .detail-image').forEach(image => {
+    image.addEventListener('error', () => {
+      const fallback = document.createElement('div');
+      fallback.className = 'work-placeholder';
+      fallback.textContent = 'ARCHIVE';
+      image.replaceWith(fallback);
+    }, {once:true});
   });
   document.querySelectorAll('.folder-card').forEach(card => {
     const open = () => openFolder(card.dataset.category, card.dataset.folder);
@@ -174,7 +203,8 @@ function updateCategoryFilter() {
 
 function openDetail(work) {
   if (!work) return;
-  $('#detailContent').innerHTML = `${work.cover_url ? `<img class="detail-image" src="${esc(work.cover_url)}" alt="">` : ''}
+  const coverUrl = resolveAssetUrl(work.cover_url);
+  $('#detailContent').innerHTML = `${coverUrl ? `<img class="detail-image" src="${esc(coverUrl)}" alt="">` : ''}
     <div class="detail-copy">
       <p class="eyebrow">${esc(work.category || 'ARCHIVE')} / ${esc(work.year || '')}</p>
       <h2 id="detailTitle">${esc(title(work) || 'Untitled')}</h2>
@@ -185,6 +215,7 @@ function openDetail(work) {
   $('#detailModal').classList.add('open');
   $('#detailModal').setAttribute('aria-hidden','false');
   document.body.style.overflow = 'hidden';
+  bindCards();
   $('.modal-close').focus();
 }
 
